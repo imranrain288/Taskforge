@@ -1,0 +1,255 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 47.4% 7.5%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 47.4% 7.5%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+/* Post-interaction validation feedback (:user-invalid / :user-valid) */
+.error-msg {
+  display: none;
+  color: hsl(var(--destructive));
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: hsl(var(--destructive));
+}
+
+input:user-invalid + .error-msg,
+select:user-invalid + .error-msg,
+textarea:user-invalid + .error-msg {
+  display: block;
+}
+
+/* Responsive Data Table (container-query driven with sticky headers) */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(640px, 78vh);
+  container-type: inline-size;
+}
+
+.responsive-issues-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  --label-2: "Type";
+  --label-3: "Summary";
+  --label-4: "Status";
+  --label-5: "Priority";
+  --label-6: "Assignee";
+  --label-7: "Points / Due";
+  --label-8: "Actions";
+}
+
+.responsive-issues-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: hsl(var(--muted));
+}
+
+.responsive-issues-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: hsl(var(--card));
+}
+
+@container (width < 600px) {
+  .responsive-issues-table,
+  .responsive-issues-table thead,
+  .responsive-issues-table tbody,
+  .responsive-issues-table tr,
+  .responsive-issues-table th,
+  .responsive-issues-table td {
+    display: block;
+  }
+
+  .responsive-issues-table thead {
+    display: none;
+  }
+
+  .responsive-issues-table tbody tr {
+    margin-block-end: 1.5rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .responsive-issues-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: hsl(var(--muted));
+  }
+
+  .responsive-issues-table td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+  .responsive-issues-table td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+  .responsive-issues-table td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+  .responsive-issues-table td:nth-child(5)::before {
+    content: var(--label-5) ": ";
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+  .responsive-issues-table td:nth-child(6)::before {
+    content: var(--label-6) ": ";
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+  .responsive-issues-table td:nth-child(7)::before {
+    content: var(--label-7) ": ";
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+  .responsive-issues-table td:nth-child(8)::before {
+    content: var(--label-8) ": ";
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+}
+
+/* Kanban Board Column Containment (interactions-in-complex-layouts) */
+.board-column {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px auto 800px;
+}
+
+@supports not (content-visibility: auto) {
+  .board-column {
+    contain: layout style paint;
+  }
+}
+
+/* Native Modal Dialog Scroll Containment & Backdrop (dialog & light-dismiss-a-dialog) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Phase 6: Dashboard Gadget Containment, Container Queries & Choice Cards (interactions-in-complex-layouts, card, responsive-design) */
+.dashboard-gadget {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px auto 380px;
+  container-type: inline-size;
+}
+
+@supports not (content-visibility: auto) {
+  .dashboard-gadget {
+    contain: layout style paint;
+  }
+}
+
+@container (width < 460px) {
+  .dashboard-gadget .gadget-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.gadget-choice-card {
+  border: 2px solid transparent;
+}
+
+.gadget-choice-card:has(> :checked) {
+  border-color: hsl(var(--primary));
+  background-color: hsl(var(--primary) / 0.06);
+}
+
+.dashboard-kpi-value {
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.875rem);
+}
+
+/* Phase 7: Accessible Switch Controls (modern-web-guidance: switch) */
+input[type="checkbox"][switch] {
+  accent-color: hsl(var(--primary));
+  margin: 0;
+  cursor: pointer;
+  inline-size: 2rem;
+  block-size: 1.15rem;
+}
+
+input[type="checkbox"][switch]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+
+

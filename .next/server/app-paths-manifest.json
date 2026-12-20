@@ -1,0 +1,9 @@
+{
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/(dashboard)/[orgSlug]/projects/page": "app/(dashboard)/[orgSlug]/projects/page.js",
+  "/(dashboard)/[orgSlug]/search/page": "app/(dashboard)/[orgSlug]/search/page.js",
+  "/(dashboard)/[orgSlug]/members/page": "app/(dashboard)/[orgSlug]/members/page.js",
+  "/(dashboard)/[orgSlug]/admin/page": "app/(dashboard)/[orgSlug]/admin/page.js",
+  "/(auth)/login/page": "app/(auth)/login/page.js",
+  "/(dashboard)/[orgSlug]/page": "app/(dashboard)/[orgSlug]/page.js"
+}
