@@ -60,6 +60,10 @@ export function IntegrationsTab({
   const [copiedGithubUrl, setCopiedGithubUrl] = React.useState(false);
 
   const fetchConfigs = React.useCallback(async () => {
+    if (!canManage) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const res = await getIntegrationConfigsAction(orgSlug);
     if (res.success && res.data) {
@@ -79,7 +83,7 @@ export function IntegrationsTab({
       }
     }
     setLoading(false);
-  }, [orgSlug]);
+  }, [orgSlug, canManage]);
 
   React.useEffect(() => {
     fetchConfigs();
@@ -115,7 +119,7 @@ export function IntegrationsTab({
       return;
     }
     setTestingSlack(true);
-    const res = await testSlackWebhookAction(slackWebhookUrl);
+    const res = await testSlackWebhookAction(organizationId, slackWebhookUrl);
     setTestingSlack(false);
 
     if (!res.success) {
@@ -159,6 +163,19 @@ export function IntegrationsTab({
     toast.success("GitHub webhook URL copied!");
     setTimeout(() => setCopiedGithubUrl(false), 2000);
   };
+
+  if (!canManage) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Admin Access Required</CardTitle>
+          <CardDescription>
+            Only Workspace Owners and Admins can view or manage third-party integration credentials.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">

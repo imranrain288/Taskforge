@@ -223,7 +223,10 @@ export async function forgotPasswordAction(
     return {
       success: true,
       message: "Password reset instructions have been sent to your email.",
-      data: emailResult.simulated ? { previewResetUrl: resetUrl } : undefined,
+      data:
+        emailResult.simulated && process.env.NODE_ENV === "development"
+          ? { previewResetUrl: resetUrl }
+          : undefined,
     };
   } catch (error) {
     console.error("[forgotPasswordAction]", error);

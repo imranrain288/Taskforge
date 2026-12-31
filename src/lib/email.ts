@@ -13,16 +13,19 @@ export async function sendEmail({ to, subject, html }: SendEmailOptions) {
   const pass = process.env.SMTP_PASS;
   const from = process.env.EMAIL_FROM || "TaskForge <noreply@taskforge.dev>";
 
-  // If SMTP credentials are not configured in development, log the email cleanly to console
+  // If SMTP credentials are not configured, only simulate in local development
   if (!user || !pass) {
-    console.log("==========================================");
-    console.log(`[TaskForge Email Service - Dev Console]`);
-    console.log(`From: ${from}`);
-    console.log(`To: ${to}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Body:\n${html}`);
-    console.log("==========================================");
-    return { simulated: true };
+    if (process.env.NODE_ENV === "development") {
+      console.log("==========================================");
+      console.log(`[TaskForge Email Service - Dev Console]`);
+      console.log(`From: ${from}`);
+      console.log(`To: ${to}`);
+      console.log(`Subject: ${subject}`);
+      console.log(`Body:\n${html}`);
+      console.log("==========================================");
+      return { simulated: true };
+    }
+    throw new Error("SMTP email service is not configured.");
   }
 
   const transporter = nodemailer.createTransport({

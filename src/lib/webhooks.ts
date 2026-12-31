@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { db } from "@/lib/db";
+import { assertSafeOutboundUrl } from "@/lib/url-security";
 
 export interface WebhookDispatchParams {
   organizationId: string;
@@ -58,6 +59,8 @@ export async function dispatchWebhooks({
         let success = false;
 
         try {
+          await assertSafeOutboundUrl(webhook.url);
+
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
@@ -69,6 +72,7 @@ export async function dispatchWebhooks({
               "X-TaskForge-Event": event,
               "X-TaskForge-Signature": signature,
             },
+            redirect: "error",
             body: payloadJson,
             signal: controller.signal,
           });

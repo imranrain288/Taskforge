@@ -86,6 +86,10 @@ export function WebhooksTab({
   const deliveriesDialogRef = React.useRef<HTMLDialogElement>(null);
 
   const fetchData = React.useCallback(async () => {
+    if (!canManage) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const [outRes, inRes] = await Promise.all([
       getWebhooksAction(orgSlug),
@@ -98,7 +102,7 @@ export function WebhooksTab({
       setIncomingWebhooks(inRes.data.incomingWebhooks);
     }
     setLoading(false);
-  }, [orgSlug]);
+  }, [orgSlug, canManage]);
 
   React.useEffect(() => {
     fetchData();
@@ -242,6 +246,19 @@ export function WebhooksTab({
     typeof window !== "undefined"
       ? window.location.origin
       : process.env.NEXTAUTH_URL || "http://localhost:3000";
+
+  if (!canManage) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Admin Access Required</CardTitle>
+          <CardDescription>
+            Only Workspace Owners and Admins can view or manage webhooks and webhook endpoints.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-8">

@@ -38,12 +38,20 @@ export async function getApiTokensAction(orgSlug: string): Promise<
       return { success: false, error: "Workspace not found." };
     }
 
-    await requireOrgPermission(org.id, "project:view");
+    await requireOrgPermission(org.id, "project:create");
 
     const tokens = await db.apiToken.findMany({
       where: { organizationId: org.id },
       orderBy: { createdAt: "desc" },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        tokenPrefix: true,
+        scopes: true,
+        expiresAt: true,
+        lastUsedAt: true,
+        revokedAt: true,
+        createdAt: true,
         user: {
           select: { id: true, name: true, email: true },
         },

@@ -1,8 +1,11 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { registerSSEListener, RealtimeEventPayload } from "@/lib/realtime";
 
 export const dynamic = "force-dynamic";
+
+const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -17,6 +20,24 @@ export async function GET(req: NextRequest) {
   const allowedChannels = new Set<string>();
   allowedChannels.add(`user-${userId}`);
   if (orgId) {
+    if (!OBJECT_ID_REGEX.test(orgId)) {
+      return new Response("Invalid organization ID", { status: 400 });
+    }
+
+    const membership = await db.organizationMember.findUnique({
+      where: {
+        organizationId_userId: {
+          organizationId: orgId,
+          userId,
+        },
+      },
+      select: { id: true },
+    });
+
+    if (!membership) {
+      return new Response("Forbidden", { status: 403 });
+    }
+
     allowedChannels.add(`org-${orgId}`);
   }
 

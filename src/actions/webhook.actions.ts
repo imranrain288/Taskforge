@@ -14,6 +14,7 @@ import {
   createIncomingWebhookSchema,
 } from "@/lib/validators";
 import { dispatchWebhooks } from "@/lib/webhooks";
+import { validateExternalWebhookUrl } from "@/lib/url-security";
 import type { ActionResponse } from "./auth.actions";
 
 export async function getWebhooksAction(orgSlug: string): Promise<
@@ -22,7 +23,6 @@ export async function getWebhooksAction(orgSlug: string): Promise<
       id: string;
       name: string;
       url: string;
-      secret: string;
       events: string[];
       isActive: boolean;
       createdAt: Date;
@@ -43,12 +43,18 @@ export async function getWebhooksAction(orgSlug: string): Promise<
       return { success: false, error: "Workspace not found." };
     }
 
-    await requireOrgPermission(org.id, "project:view");
+    await requireOrgPermission(org.id, "project:create");
 
     const webhooks = await db.webhook.findMany({
       where: { organizationId: org.id },
       orderBy: { createdAt: "desc" },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        url: true,
+        events: true,
+        isActive: true,
+        createdAt: true,
         project: {
           select: { id: true, name: true, key: true },
         },
@@ -85,6 +91,14 @@ export async function createWebhookAction(
 
     const { organizationId, projectId, name, url, secret, events, isActive } =
       parsed.data;
+
+    const urlCheck = validateExternalWebhookUrl(url);
+    if (!urlCheck.valid) {
+      return {
+        success: false,
+        error: urlCheck.error || "Invalid webhook URL.",
+      };
+    }
 
     const { organization } = await requireOrgPermission(
       organizationId,
@@ -218,7 +232,7 @@ export async function getWebhookDeliveriesAction(
       return { success: false, error: "Webhook not found." };
     }
 
-    await requireOrgPermission(webhook.organizationId, "project:view");
+    await requireOrgPermission(webhook.organizationId, "project:create");
 
     const deliveries = await db.webhookDelivery.findMany({
       where: { webhookId },
@@ -268,7 +282,7 @@ export async function getIncomingWebhooksAction(orgSlug: string): Promise<
       return { success: false, error: "Workspace not found." };
     }
 
-    await requireOrgPermission(org.id, "project:view");
+    await requireOrgPermission(org.id, "project:create");
 
     const incomingWebhooks = await db.incomingWebhook.findMany({
       where: { organizationId: org.id },

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { broadcastRealtimeEvent } from "@/lib/realtime";
+import { isValidSlackWebhookUrl } from "@/lib/url-security";
 
 export interface SlackNotificationPayload {
   organizationId: string;
@@ -45,7 +46,9 @@ export async function notifySlack({
     for (const conf of configs) {
       const cfg = (conf.config as Record<string, any>) || {};
       const webhookUrl = cfg.webhookUrl;
-      if (!webhookUrl) continue;
+      if (!webhookUrl || typeof webhookUrl !== "string" || !isValidSlackWebhookUrl(webhookUrl)) {
+        continue;
+      }
 
       // Filter by settings if configured
       if (actionText.includes("created") && cfg.notifyOnCreate === false) continue;
@@ -82,6 +85,7 @@ export async function notifySlack({
       fetch(webhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        redirect: "error",
         body: JSON.stringify({
           text: `${actionText}: [${issueKey}] ${summary}`,
           blocks,
@@ -93,13 +97,23 @@ export async function notifySlack({
   }
 }
 
+export interface GitHubWebhookOptions {
+  allowedOrganizationIds?: string[];
+  autoTransitionByOrg?: Map<string, boolean>;
+}
+
 /**
  * Parses GitHub push and pull request webhooks, extracts issue keys,
  * logs commit links, and triggers auto-resolution if commit specifies "fixes PROJ-123".
  */
 export async function processGitHubWebhookPayload(
-  payload: Record<string, any>
+  payload: Record<string, any>,
+  options: GitHubWebhookOptions = {}
 ): Promise<{ processedIssues: string[] }> {
+  const { allowedOrganizationIds, autoTransitionByOrg } = options;
+  const allowedOrgSet = allowedOrganizationIds
+    ? new Set(allowedOrganizationIds)
+    : null;
   const processedIssues = new Set<string>();
 
   // Extract commits from GitHub push event
@@ -128,6 +142,7 @@ export async function processGitHubWebhookPayload(
       });
 
       if (!issue) continue;
+      if (allowedOrgSet && !allowedOrgSet.has(issue.organizationId)) continue;
       processedIssues.add(issue.key);
 
       // Save commit link
@@ -156,8 +171,10 @@ export async function processGitHubWebhookPayload(
       });
 
       // Check for closing keywords e.g. "fixes PROJ-12", "closes PROJ-12"
+      const autoTransitionEnabled =
+        autoTransitionByOrg?.get(issue.organizationId) ?? true;
       const closingPattern = new RegExp(`(?:fixes|closes|resolves|close|fix|resolve)\\s+${issueKey}\\b`, "i");
-      if (closingPattern.test(message)) {
+      if (autoTransitionEnabled && closingPattern.test(message)) {
         // Auto transition to DONE if project allows
         await db.issue.update({
           where: { id: issue.id },
@@ -204,6 +221,7 @@ export async function processGitHubWebhookPayload(
           where: { key: issueKey },
         });
         if (!issue) continue;
+        if (allowedOrgSet && !allowedOrgSet.has(issue.organizationId)) continue;
         processedIssues.add(issue.key);
 
         await db.issueActivity.create({

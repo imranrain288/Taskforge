@@ -63,13 +63,17 @@ export function ApiTokensTab({
   const dialogRef = React.useRef<HTMLDialogElement>(null);
 
   const fetchTokens = React.useCallback(async () => {
+    if (!canManage) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const res = await getApiTokensAction(orgSlug);
     if (res.success && res.data) {
       setTokens(res.data.tokens);
     }
     setLoading(false);
-  }, [orgSlug]);
+  }, [orgSlug, canManage]);
 
   React.useEffect(() => {
     fetchTokens();
@@ -130,6 +134,19 @@ export function ApiTokensTab({
     toast.success("Copied API token to clipboard!");
     setTimeout(() => setCopiedToken(false), 2000);
   };
+
+  if (!canManage) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Admin Access Required</CardTitle>
+          <CardDescription>
+            Only Workspace Owners and Admins can view or manage API tokens.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">

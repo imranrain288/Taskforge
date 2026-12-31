@@ -8,6 +8,7 @@ import {
   AuthorizationError,
 } from "@/lib/permissions";
 import { updateIntegrationConfigSchema } from "@/lib/validators";
+import { isValidSlackWebhookUrl } from "@/lib/url-security";
 import type { ActionResponse } from "./auth.actions";
 
 export async function getIntegrationConfigsAction(orgSlug: string): Promise<
@@ -34,7 +35,7 @@ export async function getIntegrationConfigsAction(orgSlug: string): Promise<
       return { success: false, error: "Workspace not found." };
     }
 
-    await requireOrgPermission(org.id, "project:view");
+    await requireOrgPermission(org.id, "project:create");
 
     const configs = await db.integrationConfig.findMany({
       where: { organizationId: org.id },
@@ -71,6 +72,19 @@ export async function saveIntegrationConfigAction(
     }
 
     const { organizationId, projectId, provider, enabled, config } = parsed.data;
+
+    if (
+      provider === "SLACK" &&
+      typeof config.webhookUrl === "string" &&
+      config.webhookUrl.trim() !== "" &&
+      !isValidSlackWebhookUrl(config.webhookUrl.trim())
+    ) {
+      return {
+        success: false,
+        error:
+          "Please provide a valid Slack webhook URL starting with https://hooks.slack.com/services/",
+      };
+    }
 
     const { organization } = await requireOrgPermission(
       organizationId,
@@ -113,19 +127,24 @@ export async function saveIntegrationConfigAction(
 }
 
 export async function testSlackWebhookAction(
+  organizationId: string,
   webhookUrl: string
 ): Promise<ActionResponse> {
   try {
-    if (!webhookUrl || !webhookUrl.startsWith("https://hooks.slack.com/")) {
+    await requireOrgPermission(organizationId, "project:create");
+
+    if (!webhookUrl || !isValidSlackWebhookUrl(webhookUrl.trim())) {
       return {
         success: false,
-        error: "Please provide a valid Slack webhook URL starting with https://hooks.slack.com/",
+        error:
+          "Please provide a valid Slack webhook URL starting with https://hooks.slack.com/services/",
       };
     }
 
-    const res = await fetch(webhookUrl, {
+    const res = await fetch(webhookUrl.trim(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      redirect: "error",
       body: JSON.stringify({
         text: "⚡ TaskForge Slack integration verified successfully!",
         blocks: [
@@ -160,7 +179,10 @@ export async function testSlackWebhookAction(
       success: true,
       message: "Test message posted to Slack channel successfully!",
     };
-  } catch {
+  } catch (error: unknown) {
+    if (error instanceof AuthorizationError) {
+      return { success: false, error: error.message };
+    }
     return {
       success: false,
       error: "Network error reaching Slack. Check the webhook URL.",
