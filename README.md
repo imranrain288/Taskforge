@@ -1,0 +1,239 @@
+﻿# TaskForge
+
+TaskForge is a project management app built with Next.js 14, Prisma, and MongoDB. It supports multi-workspace collaboration, project/issue tracking, agile workflows, reporting, notifications, automation, integrations, and a small REST API.
+
+## Status / Verification
+
+The codebase was analyzed end-to-end (routes, server actions, data model, and core libraries) and the following checks were run in this environment:
+
+- `npm run test` ✅ passed (4 files, 24 tests)
+- `npm run build` ✅ passed (Next.js production build, type checking/linting during build completed)
+
+Notes:
+- `npm run lint` currently prompts for first-time ESLint setup because no ESLint config file is present in the repo; Next.js build already performed lint/type validation successfully.
+- Runtime/manual feature verification requires a configured MongoDB database and auth/email/provider environment variables.
+
+## Features
+
+### Authentication & User Accounts
+- Email/password sign-up and sign-in (credentials auth via NextAuth/Auth.js v5).
+- Google and GitHub OAuth sign-in support (when provider env vars are configured).
+- Password reset flow (forgot password + reset token).
+- User profile management (name, avatar URL, timezone).
+- Two-factor authentication (TOTP) setup/verification support.
+- Session-based access control for dashboard routes.
+
+### Workspaces (Organizations) & RBAC
+- Create and manage workspaces (name, slug, description).
+- Workspace membership with roles: `OWNER`, `ADMIN`, `MEMBER`, `VIEWER`.
+- Server-side permission enforcement for org/project/issue/workflow actions.
+- Invite members by email with role assignment.
+- Shared invite link/code and invitation acceptance flow.
+- Member role updates and member removal safeguards (e.g., owner protections).
+
+### Projects
+- Create projects per workspace with unique project key (e.g. `PROJ`).
+- Project overview page with issue views and project metadata.
+- Project lead assignment, description, and status (`ACTIVE` / `ARCHIVED`).
+- Archive/restore project support.
+- Per-project workflow configuration and custom field definitions.
+
+### Issue Tracking
+- Create/update/delete issues with auto-incrementing keys (`PROJ-1`, `PROJ-2`, ...).
+- Issue types: Epic, Story, Task, Bug, Subtask.
+- Priorities, assignee, reporter, labels, components, fix version, dates, story points.
+- Epic/subtask/parent relationships and issue linking (blocks, relates, duplicates, etc.).
+- Comments (with mention parsing), watchers, votes, attachments, and work logs.
+- Time tracking (original estimate, remaining estimate, time spent).
+- Issue activity/history logging for key changes.
+- Custom field values per project (text/number/select/date).
+
+### Workflow Engine
+- Per-project workflow statuses (To Do / In Progress / In Review / Done by default).
+- Workflow status categories (`TODO`, `IN_PROGRESS`, `DONE`), ordering, colors, and WIP limits.
+- Workflow transitions with rules:
+  - allowed roles
+  - assignee/reporter-only restrictions
+  - required fields (assignee, resolution, story points, due date, etc.)
+  - validators (subtasks closed, no blocking links)
+  - post-actions (auto-assign, set/clear resolution, clear remaining estimate)
+- Transition execution with audit/activity logging.
+
+### Agile Boards & Planning
+- Kanban board view with drag/move workflow-aware transitions.
+- Backlog and Scrum sprint management (planned/active/completed).
+- Sprint create/update/start/complete flows.
+- Backlog ordering and sprint assignment.
+- Roadmap/Gantt-style date editing.
+- Calendar and project summary views.
+
+### Search, Filters & JQL
+- Global search across issues, projects, people, and saved filters.
+- JQL-like filtering/evaluation for issues (`src/lib/jql.ts`).
+- Save, update, star, share, and delete filters.
+- Filter subscriptions (daily/weekly/instant) and digest email trigger.
+
+### Dashboards & Reports
+- Custom dashboards with draggable/reorderable gadgets.
+- Report gadgets for burndown, burnup, velocity, sprint report, cumulative flow, created vs resolved, and workload per user.
+- Project/workspace reporting pages.
+
+### Notifications & Realtime
+- In-app notifications with per-user notification settings.
+- Email notifications for key events (assignment, mentions, status/comment updates, etc.).
+- Realtime updates via:
+  - Server-Sent Events (SSE) endpoint (`/api/realtime/stream`) for zero-config local/dev use
+  - Optional Pusher integration when Pusher env vars are configured
+
+### Automation, Webhooks & Integrations
+- Automation rules (trigger/conditions/actions) with execution logging.
+- Outgoing webhooks with delivery tracking.
+- Incoming webhooks for creating issues from external payloads.
+- Slack notifications integration (configurable per org/project).
+- GitHub webhook endpoint for commit/issue-related integration flows.
+
+### API & Developer Features
+- REST API (v1) endpoints for projects/issues/comments (token-authenticated).
+- API token creation/management (scoped tokens).
+- OpenAPI JSON and docs routes (`/api/v1/openapi.json`, `/api/v1/docs`).
+- Audit logging for administrative/security-relevant actions.
+
+### Admin / Security / Data Ops
+- Workspace admin area and settings pages.
+- Audit log model and admin-oriented actions.
+- Data import/export related validation/actions (CSV/JSON paths present in codebase).
+- Security headers configured in `next.config.mjs`.
+- Basic rate-limiting utility for sensitive flows (e.g., auth-related abuse protection).
+
+## Tech Stack
+
+- **Framework:** Next.js 14 (App Router), React 18, TypeScript
+- **UI:** Tailwind CSS, Radix UI primitives, Lucide icons, Sonner toasts, Recharts
+- **Auth:** NextAuth/Auth.js v5 (Prisma Adapter, Credentials + OAuth)
+- **Database:** MongoDB + Prisma
+- **State/Data:** TanStack React Query
+- **Realtime:** SSE (built-in) + optional Pusher
+- **Testing:** Vitest
+- **Other:** Zod validation, Nodemailer, OTP/TOTP utilities, DnD Kit
+
+## Project Structure (High Level)
+
+```text
+src/
+  app/                 # Next.js App Router pages/layouts/API routes
+    (auth)/            # Login/signup/password reset pages
+    (dashboard)/       # Workspace-scoped dashboard pages
+    api/               # Auth, realtime, webhooks, v1 API, integrations
+  actions/             # Server actions (business logic / mutations)
+  components/          # UI and feature components
+  lib/                 # Auth, DB, permissions, workflow, JQL, realtime, etc.
+  hooks/               # Client hooks (realtime, etc.)
+  __tests__/unit/      # Vitest unit tests
+prisma/
+  schema.prisma        # MongoDB Prisma schema
+```
+
+## Getting Started
+
+### Prerequisites
+- Node.js 18+ (Node 20+ recommended)
+- npm
+- MongoDB database (local MongoDB or MongoDB Atlas)
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file (you can start from `.env.example`) and set the required values:
+
+```env
+DATABASE_URL="mongodb://127.0.0.1:27017/taskforge"
+AUTH_SECRET="replace-with-a-strong-secret"
+NEXTAUTH_URL="http://localhost:3000"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+```
+
+Optional (enable corresponding features):
+
+```env
+# OAuth
+AUTH_GOOGLE_ID=""
+AUTH_GOOGLE_SECRET=""
+AUTH_GITHUB_ID=""
+AUTH_GITHUB_SECRET=""
+
+# Email (password reset / notifications / digests)
+SMTP_HOST="smtp.ethereal.email"
+SMTP_PORT="587"
+SMTP_USER=""
+SMTP_PASS=""
+EMAIL_FROM="TaskForge <noreply@taskforge.dev>"
+
+# Realtime via Pusher (SSE fallback works without this)
+NEXT_PUBLIC_PUSHER_KEY=""
+NEXT_PUBLIC_PUSHER_CLUSTER="mt1"
+PUSHER_APP_ID=""
+PUSHER_KEY=""
+PUSHER_SECRET=""
+PUSHER_CLUSTER="mt1"
+```
+
+### 3. Generate Prisma client / sync schema
+
+```bash
+npx prisma generate
+npm run db:push
+```
+
+### 4. Start the app
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+## Available Scripts
+
+- `npm run dev` — start Next.js dev server
+- `npm run build` — generate Prisma client and build for production
+- `npm run start` — start production server
+- `npm run lint` — run Next.js lint command (may prompt for initial ESLint setup if no config file exists)
+- `npm run test` — run Vitest unit tests
+- `npm run db:push` — push Prisma schema to MongoDB
+- `npm run db:studio` — open Prisma Studio
+- `npm run db:seed` — run seed script (`prisma/seed.ts`) if/when seeding is configured for your environment
+
+## API (v1) Overview
+
+Authenticated with workspace API tokens (`Authorization: Bearer <token>`):
+
+- `GET /api/v1/projects` — list projects (requires project read scope)
+- `GET /api/v1/projects/:key/issues` — list project issues
+- `POST /api/v1/projects/:key/issues` — create issue
+- `GET /api/v1/issues/:key` — fetch issue details
+- `PATCH /api/v1/issues/:key` — update issue
+- `GET /api/v1/issues/:key/comments` — list comments
+- `POST /api/v1/issues/:key/comments` — add comment
+- `GET /api/v1/openapi.json` — OpenAPI spec
+- `GET /api/v1/docs` — API docs endpoint
+
+## Realtime Events
+
+Realtime broadcasts are emitted for issue/comment/board/notification events. The client uses:
+- **Pusher** when configured
+- **SSE** fallback at `/api/realtime/stream` when Pusher is not configured
+
+## Implementation Notes
+
+- The Prisma client in `src/lib/db.ts` includes a standalone MongoDB fallback for write operations, improving local development compatibility when MongoDB transactions/replica-set behavior is unavailable.
+- Permission checks are enforced server-side in actions/routes (not just in the UI).
+- Workflow defaults are auto-seeded per project when needed.
+
+## License
+
+No license file is currently included in this repository.
